@@ -7,8 +7,12 @@ public class Order
 {
     public int Id { get; set; }
     public string OrderNumber { get; set; } = Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
-    public string CustomerId { get; set; } = "";
+    public string? CustomerId { get; set; }
     public ApplicationUser? Customer { get; set; }
+    [StringLength(100)] public string? ShopifyOrderId { get; set; }
+    [StringLength(100)] public string? ShopifyBuyerName { get; set; }
+    [StringLength(256)] public string? ShopifyBuyerEmail { get; set; }
+    [StringLength(32)] public string? ShopifyBuyerPhone { get; set; }
     // Null for legacy orders created before seller-based order splitting.
     public string? SellerId { get; set; }
     public ApplicationUser? Seller { get; set; }
@@ -29,6 +33,7 @@ public class Order
     [StringLength(100)] public string? CustomerAddressDistrict { get; set; }
     [StringLength(100)] public string? CustomerAddressCity { get; set; }
     [StringLength(100)] public string? CustomerAddressProvince { get; set; }
+    [StringLength(100)] public string? CustomerAddressCountry { get; set; }
     [StringLength(20)] public string? CustomerAddressPostalCode { get; set; }
     [StringLength(500)] public string? CustomerAddressDeliveryNote { get; set; }
     [StringLength(100)] public string? SellerAddressContactName { get; set; }

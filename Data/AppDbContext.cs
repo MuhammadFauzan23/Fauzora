@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
     public DbSet<SellerApplication> SellerApplications => Set<SellerApplication>();
+    public DbSet<ShopifyWebhookReceipt> ShopifyWebhookReceipts => Set<ShopifyWebhookReceipt>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -39,6 +40,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         builder.Entity<ProductReview>().ToTable("product_reviews", table =>
             table.HasCheckConstraint("ck_product_reviews_rating", "rating >= 1 AND rating <= 5"));
         builder.Entity<SellerApplication>().ToTable("seller_applications");
+        builder.Entity<ShopifyWebhookReceipt>().ToTable("shopify_webhook_receipts");
 
         builder.Entity<Product>()
             .HasOne(p => p.Seller)
@@ -51,6 +53,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             .WithMany(c => c.Products)
             .HasForeignKey(p => p.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Product>().HasIndex(product => product.ShopifyProductId)
+            .IsUnique().HasFilter("\"ShopifyProductId\" IS NOT NULL");
+        builder.Entity<Product>().HasIndex(product => product.ShopifyVariantId)
+            .IsUnique().HasFilter("\"ShopifyVariantId\" IS NOT NULL");
 
         builder.Entity<CartItem>()
             .HasIndex(c => new { c.UserId, c.ProductId })
@@ -79,6 +86,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         builder.Entity<Order>()
             .HasIndex(o => o.CheckoutGroupId);
+        builder.Entity<Order>().HasIndex(order => new { order.ShopifyOrderId, order.SellerId })
+            .IsUnique().HasFilter("\"ShopifyOrderId\" IS NOT NULL");
+        builder.Entity<ShopifyWebhookReceipt>().HasKey(receipt => receipt.WebhookId);
 
         builder.Entity<ProductReview>()
             .HasIndex(r => new { r.ProductId, r.UserId })

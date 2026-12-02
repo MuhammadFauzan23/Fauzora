@@ -2,16 +2,38 @@ using Fauzora.Extensions;
 using Fauzora.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace Fauzora.Controllers;
 
 [Authorize(Roles = "Admin")]
-public class AdminController(AdminUserManagementService users, CategoryService categories) : Controller
+public class AdminController(
+    AdminUserManagementService users,
+    CategoryService categories,
+    ShopifyProductSyncService shopifyProducts,
+    IOptions<ShopifyOptions> shopifyOptions) : Controller
 {
     public async Task<IActionResult> Index(string? search) => View(await users.GetUsersAsync(search));
 
     [HttpGet]
     public async Task<IActionResult> Categories() => View(await categories.GetAllAsync());
+
+    [HttpGet]
+    public IActionResult Shopify()
+    {
+        ViewBag.ShopifyEnabled = shopifyOptions.Value.Enabled;
+        ViewBag.ShopifyReady = shopifyOptions.Value.IsReady;
+        ViewBag.ShopDomain = shopifyOptions.Value.ShopDomain;
+        return View();
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SyncShopifyProducts()
+    {
+        var result = await shopifyProducts.SyncAllAsync(HttpContext.RequestAborted);
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(Shopify));
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateCategory(string? name, string? description)

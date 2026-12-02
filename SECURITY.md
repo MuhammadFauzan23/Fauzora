@@ -38,6 +38,9 @@ Jangan mengenkripsi semua kolom database secara otomatis. Hal itu menyulitkan pe
 - Upload foto profil lama masih memakai validasi ekstensi/ukuran dan nama acak, tetapi belum memeriksa signature/decode konten; perbaikan tersebut masih perlu dilakukan terpisah.
 - Password reset menggunakan token Identity. Namun, implementasi saat ini menaruh link reset di `TempData` lalu merendernya pada halaman konfirmasi yang dapat dibuka publik. Pesan generik tidak menghilangkan kebocoran ini. Fitur reset password adalah **blocker production** sampai link dikirim melalui kanal privat terverifikasi dan tidak pernah ditampilkan kepada pemohon anonim.
 - Tidak ditemukan rate limiting umum. Login tidak memakai lockout dan endpoint sensitif lain, termasuk permintaan reset password, juga belum dibatasi rate.
+- Webhook Shopify memeriksa HMAC-SHA256 pada raw request body dan `X-Shopify-Webhook-Id` untuk deduplikasi. Client secret hanya boleh berada di User Secrets/secret manager; endpoint webhook memerlukan HTTPS.
+- Pesanan Shopify tamu disimpan tanpa `CustomerId` Fauzora; kontak dan alamat disimpan untuk pemrosesan seller. Batasi akses seller sesuai kepemilikan order, atur retensi PII, dan jangan mengaitkan order ke akun berdasarkan email saja.
+- Stok Shopify berkurang saat checkout; Fauzora menguranginya saat menerima webhook. Kegagalan/penundaan webhook dapat menimbulkan selisih stok, sehingga integrasi ini perlu pemantauan dan rekonsiliasi sebelum beban produksi.
 
 ## Temuan Audit yang Belum Ditutup
 
@@ -57,7 +60,8 @@ Status berikut berdasarkan pemeriksaan kode dan smoke test lokal; belum dianggap
 - Katalog/detail produk bersifat publik; operasi CRUD produk memerlukan role Seller dan seller hanya dapat mengelola produk miliknya.
 - Cart, checkout, review, serta aksi customer pada order dibatasi ke role Customer. Data cart dan order customer di-scope berdasarkan user yang login.
 - Dashboard dan order seller memerlukan role Seller. Query order dan keputusan return menggunakan SellerId dari user login.
-- Manajemen akun memerlukan role Admin. Admin hanya dapat mengatur satu role per akun dan status aktif akun non-Admin; Admin tidak dapat mengubah dirinya sendiri atau menurunkan Admin terakhir. Promosi Admin menghapus role Customer/Seller.
+- Manajemen akun memerlukan role Admin. Admin hanya dapat mengatur satu role per akun dan status akun sesuai batasan; Admin tidak dapat mengubah dirinya sendiri atau menurunkan Admin terakhir. Promosi Admin menghapus role Customer/Seller.
+- Pesanan tamu Shopify masuk ke daftar pesanan seller berdasarkan mapping varian produk Fauzora; customer Fauzora tidak dapat melihat pesanan Shopify tersebut.
 - Status akun dan role database diperiksa ulang pada validasi cookie setiap request; akun nonaktif dan cookie dengan role usang ditolak.
 - Profil memerlukan login dan hanya memperbarui user saat ini. Field alamat customer/seller ditulis sesuai role user; field kota profil hanya dapat diubah Seller.
 - Aksi perubahan memakai POST dengan antiforgery token; ID produk/order tertentu memakai opaque Data Protection token. Token opaque bukan pengganti pemeriksaan ownership.
@@ -82,4 +86,4 @@ Status berikut berdasarkan pemeriksaan kode dan smoke test lokal; belum dianggap
 - `dotnet list package --vulnerable`
 - Pastikan `ConnectionStrings:DefaultConnection` dan password seed tidak ada di source control.
 - Pastikan production menggunakan HTTPS dan cookie Secure.
-- Uji login, lockout, reset password, authorization role, antiforgery, upload gambar produk (termasuk signature, batas ukuran/jumlah, dan ownership), serta sanitasi rich text.
+- Uji login, reset password, authorization role, antiforgery, upload gambar produk (termasuk signature, batas ukuran/jumlah, dan ownership), sanitasi rich text, validasi HMAC/deduplikasi webhook Shopify, serta sinkronisasi stok.

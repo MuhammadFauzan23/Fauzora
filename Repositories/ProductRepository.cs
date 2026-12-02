@@ -107,6 +107,11 @@ public class ProductRepository(AppDbContext db)
         return await query.OrderByDescending(product => product.CreatedAt).ToListAsync();
     }
 
+    public Task<List<Product>> GetAllForShopifySyncAsync() =>
+        Query().OrderBy(product => product.Id).ToListAsync();
+
+    public Task SaveShopifyMappingAsync() => db.SaveChangesAsync();
+
     public async Task AddAsync(Product product)
     {
         db.Products.Add(product);

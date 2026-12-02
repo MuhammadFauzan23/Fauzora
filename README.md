@@ -20,7 +20,7 @@ Roadmap, pembagian peran, in-charge, acceptance criteria, dan Definition of Done
 
 ## Alamat Pengiriman
 
-Customer mengelola alamat tujuan pengiriman dan seller mengelola alamat asal toko melalui halaman Profil. Pilihan wilayah menggunakan dropdown berantai Provinsi → Kota/Kabupaten → Kecamatan → Kelurahan/Desa yang memuat katalog wilayah secara online; koneksi internet diperlukan saat mengisi wilayah. Hanya ID wilayah yang diminta dari katalog, bukan nama penerima, nomor telepon, atau detail jalan. Checkout hanya dapat dilanjutkan jika kedua alamat lengkap untuk semua toko yang dipilih. Setiap pesanan seller menyimpan snapshot alamat saat checkout; perubahan profil tidak mengubah pesanan yang telah dibuat. Pesanan lama tanpa snapshot menampilkan alamat tidak tersedia dan tidak diisi menggunakan alamat profil terkini.
+Customer mengelola alamat tujuan pengiriman dan seller mengelola alamat asal toko melalui halaman Profil. Pilihan wilayah menggunakan dropdown berantai Provinsi → Kota/Kabupaten → Kecamatan → Kelurahan/Desa yang memuat katalog wilayah secara online; koneksi internet diperlukan saat mengisi wilayah. Hanya ID wilayah yang diminta dari katalog, bukan nama penerima, nomor telepon, atau detail jalan. Checkout demo Fauzora hanya dapat dilanjutkan jika kedua alamat lengkap untuk semua toko yang dipilih. Jika Shopify diaktifkan, checkout memakai alamat dan proses pembayaran Shopify. Pesanan seller menyimpan snapshot alamat saat checkout; perubahan profil tidak mengubah pesanan yang telah dibuat.
 
 ## Pembaruan Implementasi Saat Ini
 
@@ -29,6 +29,7 @@ Customer mengelola alamat tujuan pengiriman dan seller mengelola alamat asal tok
 - Checkout multi-toko membuat satu sub-order per seller dalam satu transaksi; stok dikurangi bersyarat agar tidak menjadi negatif karena checkout bersamaan.
 - Halaman detail pesanan membatasi alamat sesuai peran: customer melihat alamat tujuan dan asal, sedangkan seller melihat tujuan order tokonya.
 - Admin mengelola akun, satu role per akun, dan kategori; akun non-Admin dapat dinonaktifkan tanpa menghapus data atau keanggotaannya, dan sesi akun yang dinonaktifkan ditolak pada request berikutnya.
+- Integrasi satu toko Shopify tersedia secara opsional: produk satu-varian disinkronkan dari Fauzora, checkout dialihkan ke Shopify, dan webhook pembayaran membuat sub-order per seller.
 - Seller dapat melihat order dan memutuskan return untuk tokonya sendiri; customer dapat melihat order miliknya, mengonfirmasi penerimaan, dan mengajukan return.
 - Gambar produk dapat diunggah banyak sekaligus dan disimpan lokal di `wwwroot/uploads/products`; maksimal 15 gambar total per produk, termasuk cover. Edit produk dapat mempertahankan atau menghapus gambar lama lalu menambahkan upload baru. File baru diterima sebagai JPG/PNG/WEBP, maksimum 5 MB per file dan 50 MB per submit, lalu diproses menjadi WEBP.
 - Gambar URL eksternal yang sudah ada tetap ditampilkan sampai dihapus, tetapi form tidak lagi menerima URL gambar baru. Urutan gambar lama tetap; upload baru ditambahkan berdasarkan urutan pemilihan file. Relasi database `product_images` yang ada digunakan, sehingga fitur ini tidak memerlukan migration baru.
@@ -44,6 +45,7 @@ Penyimpanan gambar lokal berada di disk server dan file di bawah `wwwroot` dapat
 - Smoke test route publik dan route terlindungi: halaman publik merespons, sedangkan Cart, Admin, Seller, dan Profil tanpa login diarahkan ke Login.
 - Proxy wilayah yang memerlukan login mengembalikan 38 provinsi; rantai DKI Jakarta → kabupaten/kota → kecamatan → kelurahan berhasil diuji.
 - Belum ada test project. Flow yang mengubah data (checkout, review, return, approval, CRUD produk) belum diuji end-to-end pada pemeriksaan ini.
+- Shopify belum diuji terhadap toko nyata karena memerlukan app credentials, lokasi inventori, dan endpoint webhook HTTPS milik deployment.
 
 ## Menjalankan Aplikasi
 
@@ -172,6 +174,39 @@ dotnet ef database update
 ```
 
 Jangan menjalankan `dotnet run` dua kali bersamaan karena keduanya akan berebut port `5000`.
+
+## Integrasi Shopify Satu Toko
+
+Integrasi opsional ini menggunakan satu toko Shopify untuk semua seller Fauzora:
+
+- Seller tetap membuat dan mengelola katalog di Fauzora; produk satu-varian, harga, kategori, dan stok disinkronkan ke Shopify.
+- Checkout keranjang dialihkan ke cart Shopify. Saat integrasi aktif, checkout demo Fauzora tidak digunakan.
+- Shopify adalah tempat pembayaran. Webhook `orders/paid` terverifikasi membuat sub-order Fauzora per seller; pesanan tamu tidak dihubungkan ke akun Fauzora berdasarkan email.
+- Karena hanya satu toko Shopify yang dipakai, pembayaran masuk ke akun pembayaran toko tersebut; pembagian hasil kepada seller harus dilakukan di luar Fauzora.
+- Pembeli menerima konfirmasi pembayaran di Shopify. Perubahan status pengiriman dan refund dari Fauzora belum disinkronkan kembali ke Shopify.
+- Subtotal pesanan seller memperhitungkan diskon item, tetapi belum mengalokasikan pajak atau ongkir.
+
+### Persiapan Shopify
+
+1. Buat app di Shopify Dev Dashboard dan install pada toko. Alur client-credentials yang dipakai aplikasi ini hanya tersedia jika app dan toko berada di organisasi Shopify yang sama. Toko di organisasi lain memerlukan OAuth yang belum tersedia di integrasi ini.
+2. Berikan scope minimum untuk fitur yang dipakai: `write_products`, `write_inventory`, `read_publications`, `write_publications`, dan `read_orders`.
+3. Ambil Shop domain (`nama-toko.myshopify.com`) dan Location GID (`gid://shopify/Location/...`). Atur credentials melalui User Secrets dari folder project:
+
+```powershell
+dotnet user-secrets set "Shopify:Enabled" "true"
+dotnet user-secrets set "Shopify:ShopDomain" "nama-toko.myshopify.com"
+dotnet user-secrets set "Shopify:ClientId" "CLIENT_ID_DARI_SHOPIFY"
+dotnet user-secrets set "Shopify:ClientSecret" "CLIENT_SECRET_DARI_SHOPIFY"
+dotnet user-secrets set "Shopify:LocationId" "gid://shopify/Location/ID_LOKASI"
+```
+
+Client secret dipakai untuk meminta token Admin API yang berlaku 24 jam dan memverifikasi HMAC webhook. Jangan menaruh credential di `appsettings.json` yang di-commit.
+
+4. Konfigurasikan payment provider dan shipping rates Shopify, lalu pasang webhook topik `orders/paid` ke `https://DOMAIN_FAUZORA/webhooks/shopify/orders-paid`. Endpoint memverifikasi HMAC dan deduplikasi webhook. Deployment harus dapat dijangkau Shopify melalui HTTPS.
+5. Login sebagai Admin Fauzora, buka **Integrasi Shopify**, lalu pilih **Sinkronkan semua produk**. Produk baru/perubahan seller berikutnya disinkronkan otomatis.
+6. Setelah uji pesanan berbayar berhasil di development store, konfirmasi bahwa produk/stok dan sub-order per seller cocok sebelum mengaktifkan toko produksi.
+
+API Admin GraphQL memakai versi `2026-10`; perbarui versi secara berkala mengikuti jadwal versi Shopify. Shopify mengurangi stok saat checkout, sedangkan Fauzora mengurangi stok saat webhook pembayaran diproses; untuk produksi, pantau kegagalan webhook dan rekonsiliasi stok secara berkala.
 
 ## Akun Default Lokal
 
@@ -351,6 +386,7 @@ Tabel utama yang digunakan aplikasi:
 - `order_items`
 - `product_reviews`
 - `seller_applications`
+- `shopify_webhook_receipts`
 
 Jika model database berubah, buat migration baru:
 
@@ -367,6 +403,7 @@ Controllers/
   AdminController.cs
   ProductController.cs
   SellerController.cs
+  ShopifyWebhookController.cs
 Data/
   AppDbContext.cs
   DbInitializer.cs
@@ -384,13 +421,13 @@ Satu checkout dapat berisi produk dari beberapa toko. Aplikasi membuat satu sub-
 
 Seller hanya dapat melihat sub-order miliknya dan dapat memproses pengajuan pengembalian order tokonya yang berstatus `Requested`. Seller saat ini dapat memilih semua status pesanan yang dikenal aplikasi; aturan transisi belum dipaksakan. Customer mengonfirmasi penerimaan atau mengajukan pengembalian untuk masing-masing sub-order. Data pesanan lama tetap tersedia untuk customer, tetapi pesanan lama yang belum mempunyai seller eksplisit tidak ditampilkan dalam pengelolaan seller.
 
-Checkout dan pembayaran masih demo. Fitur ini belum menghitung ongkir per toko, belum mengintegrasikan kurir/payment gateway, dan belum melakukan refund otomatis.
+Checkout demo Fauzora tetap digunakan jika Shopify dinonaktifkan. Jika Shopify diaktifkan, pembayaran diproses di Shopify dan webhook pembayaran membuat order di Fauzora. Ongkir tidak dihitung per seller oleh Fauzora; atur shipping profile/rates di Shopify. Integrasi kurir, sinkronisasi fulfillment, dan refund otomatis belum tersedia.
 
 ## Batasan Versi Saat Ini
 
 Fitur keranjang mendukung pemilihan barang per item maupun per toko. Checkout membuat sub-order terpisah untuk setiap seller yang dipilih. Batasan dan gap akses/operasional yang masih ada:
 
-- Pembayaran masih demo; payment gateway, konfirmasi pembayaran, dan webhook belum tersedia.
+- Tanpa konfigurasi Shopify, pembayaran tetap demo. Dengan Shopify aktif, checkout/pembayaran memakai Shopify dan webhook `orders/paid` mengimpor sub-order; konfirmasi pembayaran dilakukan Shopify.
 - Alamat customer dan asal seller disimpan di Profil dan disalin menjadi snapshot order saat checkout. Ongkir per toko, integrasi kurir, nomor resi, dan pelacakan pengiriman belum tersedia; status pengiriman hanya pembaruan manual.
 - Refund yang disetujui seller masih diproses manual dan belum terhubung ke payment gateway.
 - Email verification belum tersedia. Reset password memakai token Identity, tetapi implementasi saat ini menampilkan link reset kepada pemohon anonim di halaman konfirmasi; ini blocker keamanan dan tidak aman untuk production sampai link dikirim secara privat melalui email.
@@ -401,7 +438,9 @@ Fitur keranjang mendukung pemilihan barang per item maupun per toko. Checkout me
 - Registrasi tidak memeriksa hasil `AddToRoleAsync`; jika pemberian role gagal, akun dapat terbuat/login tanpa izin Customer yang dibutuhkan.
 - Saat penambahan cart gagal, redirect menggunakan ID numerik meskipun halaman detail produk mengharapkan ID opaque; halaman tujuan dapat berakhir 404.
 - Foto profil hanya divalidasi dari ekstensi nama file dan ukuran, bukan signature/MIME isi file.
-- Belum ada rate limiting umum. Batas percobaan login Identity aktif, tetapi bukan pengganti rate limiting.
+- Belum ada rate limiting umum. Login tidak memakai lockout dan endpoint sensitif lain juga belum dibatasi rate.
+- Checkout Shopify masih MVP: hanya satu varian sederhana, gambar produk belum disinkronkan, pengiriman/refund belum dikirim balik, dan pembeli tamu melacak pesanan di Shopify.
+- Ongkir dan pilihan metode pengiriman dikonfigurasi di shipping profile Shopify; Fauzora belum membagi ongkir/pajak ke sub-order seller.
 - Validasi alamat checkout memeriksa kelengkapan teks, bukan kecocokan nilai/hierarki wilayah terhadap katalog server.
 - Order lama yang belum memiliki seller eksplisit tetap dapat diakses customer, tetapi tidak muncul pada manajemen order seller.
 - Belum ada proyek test otomatis. Build dan smoke test route/wilayah berhasil pada pemeriksaan lokal, tetapi skenario end-to-end customer/seller/admin, concurrency, dan security masih perlu dijalankan sebelum production.

@@ -1,0 +1,43 @@
+@{ ViewData["Title"] = "Integrasi Shopify"; }
+<section class="catalog-head">
+    <div>
+        <p class="eyebrow">Administrasi Fauzora</p>
+        <h1>Integrasi Shopify</h1>
+        <p class="catalog-subtitle">Sinkronkan katalog Fauzora ke satu toko Shopify. Pesanan berbayar akan masuk sebagai pesanan seller di Fauzora.</p>
+    </div>
+</section>
+
+<section class="panel p-3">
+    <h2 class="h5">Status koneksi</h2>
+    @if ((bool)ViewBag.ShopifyEnabled)
+    {
+        <p>Toko: <strong>@ViewBag.ShopDomain</strong></p>
+        @if ((bool)ViewBag.ShopifyReady)
+        {
+            <p class="text-success">Konfigurasi tersedia. Gunakan tombol berikut untuk mengirim seluruh produk yang ada ke Shopify.</p>
+            <form asp-action="SyncShopifyProducts" method="post">
+                <button class="btn btn-primary">Sinkronkan semua produk</button>
+            </form>
+        }
+        else
+        {
+            <p class="text-danger">Integrasi diaktifkan tetapi konfigurasinya belum lengkap. Atur Shopify:ShopDomain, ClientId, ClientSecret, dan LocationId di User Secrets atau environment.</p>
+        }
+    }
+    else
+    {
+        <p>Integrasi belum diaktifkan. Atur `Shopify:Enabled` ke `true` setelah credentials dan lokasi Shopify siap.</p>
+    }
+</section>
+
+<section class="panel p-3 mt-3">
+    <h2 class="h5">Catatan MVP</h2>
+    <ul class="mb-0">
+        <li>Produk Fauzora hanya dikirim sebagai satu varian sederhana.</li>
+        <li>Stok yang dikirim ke Shopify mengikuti stok terakhir di Fauzora.</li>
+        <li>Pembayaran masuk ke akun pembayaran toko Shopify; pembagian hasil seller harus ditangani di luar Fauzora.</li>
+        <li>Pembeli menerima konfirmasi dan pembayaran di Shopify. Status pemenuhan/pengiriman belum disinkronkan kembali dari Fauzora.</li>
+        <li>Pesanan hanya diimpor jika mata uang toko adalah IDR dan semua item sudah dipetakan.</li>
+        <li>Subtotal seller belum mencakup alokasi ongkir dan pajak Shopify.</li>
+    </ul>
+</section>

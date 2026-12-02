@@ -8,6 +8,7 @@ public class ProductService(
     ProductRepository repository,
     ProductImageStorageService imageStorage,
     RichTextSanitizer richTextSanitizer,
+    ShopifyProductSyncService shopifyProducts,
     ILogger<ProductService> logger)
 {
     // Service menjaga aturan kepemilikan produk: seller hanya boleh mengelola produk miliknya.
@@ -58,7 +59,11 @@ public class ProductService(
             await imageStorage.DeleteManagedAsync(imageUrls);
             return ServiceResult.Fail("Produk belum berhasil disimpan. File upload sementara sudah dibersihkan; silakan coba lagi.");
         }
-        return ServiceResult.Ok("Produk berhasil ditambahkan.");
+        product = await repository.GetByIdAsync(product.Id) ?? product;
+        var syncResult = shopifyProducts.IsEnabled ? await shopifyProducts.SyncAsync(product) : null;
+        return syncResult is { Success: false }
+            ? ServiceResult.Ok($"Produk tersimpan di Fauzora, tetapi gagal disinkronkan ke Shopify: {syncResult.Message}")
+            : ServiceResult.Ok("Produk berhasil ditambahkan.");
     }
 
     public async Task<ServiceResult> UpdateAsync(ProductFormVm form, string userId)
@@ -152,24 +157,42 @@ public class ProductService(
         if (changedFields.Count == 0)
         {
             await imageStorage.DeleteManagedAsync(newImageUrls);
+            if (shopifyProducts.IsEnabled)
+            {
+                var syncResult = await shopifyProducts.SyncAsync(existing);
+                if (!syncResult.Success)
+                    return ServiceResult.Ok($"Produk tidak berubah di Fauzora, tetapi gagal disinkronkan ke Shopify: {syncResult.Message}");
+                return ServiceResult.Ok("Tidak ada perubahan di Fauzora; sinkronisasi Shopify berhasil.");
+            }
             return ServiceResult.Ok("Tidak ada perubahan pada produk. Pastikan perubahan yang diinginkan sudah masuk sebelum menekan Simpan.");
         }
 
         await imageStorage.DeleteManagedAsync(removedUrls);
 
+        if (shopifyProducts.IsEnabled)
+        {
+            var syncResult = await shopifyProducts.SyncAsync(existing);
+            if (!syncResult.Success)
+                return ServiceResult.Ok($"Produk tersimpan di Fauzora, tetapi gagal disinkronkan ke Shopify: {syncResult.Message}");
+        }
+
         return ServiceResult.Ok("Produk berhasil diperbarui.");
     }
 
-    public async Task<bool> DeleteAsync(int id, string userId)
+    public async Task<ServiceResult> DeleteAsync(int id, string userId)
     {
         var product = await repository.GetByIdAsync(id);
         if (product is null || product.SellerId != userId)
         {
-            return false;
+            return ServiceResult.Fail("Produk tidak ditemukan atau bukan milik toko kamu.");
         }
+        var archiveResult = await shopifyProducts.ArchiveAsync(product);
+        if (!archiveResult.Success)
+            return ServiceResult.Fail($"Produk belum dihapus karena gagal diarsipkan di Shopify: {archiveResult.Message}");
+
         var imageUrls = ProductFormVm.GetImageUrls(product);
         await repository.DeleteAsync(product);
         await imageStorage.DeleteManagedAsync(imageUrls);
-        return true;
+        return ServiceResult.Ok("Produk berhasil dihapus.");
     }
 }

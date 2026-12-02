@@ -13,7 +13,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 52L * 1024 * 1024);
 builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("ShopifyAuth");
+builder.Services.AddHttpClient("ShopifyAdmin");
 builder.Services.AddMemoryCache();
+builder.Services.Configure<ShopifyOptions>(builder.Configuration.GetSection(ShopifyOptions.SectionName));
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("ConnectionStrings:DefaultConnection belum dikonfigurasi. Atur melalui User Secrets atau environment variable.");
@@ -103,6 +106,11 @@ builder.Services.AddAntiforgery(options =>
 builder.Services.AddScoped<ProductRepository>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductImageStorageService>();
+builder.Services.AddSingleton<ShopifyAccessTokenProvider>();
+builder.Services.AddScoped<ShopifyGraphQlClient>();
+builder.Services.AddScoped<ShopifyProductSyncService>();
+builder.Services.AddScoped<ShopifyCheckoutService>();
+builder.Services.AddScoped<ShopifyOrderImportService>();
 builder.Services.AddScoped<OrderRepository>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<CartRepository>();

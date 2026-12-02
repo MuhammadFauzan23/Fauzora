@@ -31,7 +31,7 @@
                         </div>
                         <div class="order-address-line">
                             <span class="order-address-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12M8 20v-6h8v6M8 9h.01M12 9h.01M16 9h.01"/></svg></span>
-                            <span>@Model.Order.CustomerAddressCity, @Model.Order.CustomerAddressProvince <span class="order-address-postal">@Model.Order.CustomerAddressPostalCode</span></span>
+                            <span>@Model.Order.CustomerAddressCity, @Model.Order.CustomerAddressProvince @Model.Order.CustomerAddressCountry <span class="order-address-postal">@Model.Order.CustomerAddressPostalCode</span></span>
                         </div>
                         @if (!string.IsNullOrWhiteSpace(Model.Order.CustomerAddressDeliveryNote))
                         {

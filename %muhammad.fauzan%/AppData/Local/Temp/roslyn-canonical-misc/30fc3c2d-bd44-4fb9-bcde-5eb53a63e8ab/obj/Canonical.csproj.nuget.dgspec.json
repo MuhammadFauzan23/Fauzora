@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\laragon\\www\\fauzora\\%muhammad.fauzan%\\AppData\\Local\\Temp\\roslyn-canonical-misc\\30fc3c2d-bd44-4fb9-bcde-5eb53a63e8ab\\Canonical.csproj": {}
+    "C:\\laragon\\www\\Fauzora\\%muhammad.fauzan%\\AppData\\Local\\Temp\\roslyn-canonical-misc\\30fc3c2d-bd44-4fb9-bcde-5eb53a63e8ab\\Canonical.csproj": {}
   },
   "projects": {
-    "C:\\laragon\\www\\fauzora\\%muhammad.fauzan%\\AppData\\Local\\Temp\\roslyn-canonical-misc\\30fc3c2d-bd44-4fb9-bcde-5eb53a63e8ab\\Canonical.csproj": {
+    "C:\\laragon\\www\\Fauzora\\%muhammad.fauzan%\\AppData\\Local\\Temp\\roslyn-canonical-misc\\30fc3c2d-bd44-4fb9-bcde-5eb53a63e8ab\\Canonical.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\laragon\\www\\fauzora\\%muhammad.fauzan%\\AppData\\Local\\Temp\\roslyn-canonical-misc\\30fc3c2d-bd44-4fb9-bcde-5eb53a63e8ab\\Canonical.csproj",
+        "projectUniqueName": "C:\\laragon\\www\\Fauzora\\%muhammad.fauzan%\\AppData\\Local\\Temp\\roslyn-canonical-misc\\30fc3c2d-bd44-4fb9-bcde-5eb53a63e8ab\\Canonical.csproj",
         "projectName": "Canonical",
-        "projectPath": "C:\\laragon\\www\\fauzora\\%muhammad.fauzan%\\AppData\\Local\\Temp\\roslyn-canonical-misc\\30fc3c2d-bd44-4fb9-bcde-5eb53a63e8ab\\Canonical.csproj",
+        "projectPath": "C:\\laragon\\www\\Fauzora\\%muhammad.fauzan%\\AppData\\Local\\Temp\\roslyn-canonical-misc\\30fc3c2d-bd44-4fb9-bcde-5eb53a63e8ab\\Canonical.csproj",
         "packagesPath": "C:\\Users\\muham\\.nuget\\packages\\",
-        "outputPath": "C:\\laragon\\www\\fauzora\\%muhammad.fauzan%\\AppData\\Local\\Temp\\roslyn-canonical-misc\\30fc3c2d-bd44-4fb9-bcde-5eb53a63e8ab\\obj\\",
+        "outputPath": "C:\\laragon\\www\\Fauzora\\%muhammad.fauzan%\\AppData\\Local\\Temp\\roslyn-canonical-misc\\30fc3c2d-bd44-4fb9-bcde-5eb53a63e8ab\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\muham\\AppData\\Roaming\\NuGet\\NuGet.Config"

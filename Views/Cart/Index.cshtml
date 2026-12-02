@@ -1,7 +1,9 @@
 @model List<CartItem>
 @using System.Globalization
+@inject Microsoft.Extensions.Options.IOptions<Fauzora.Services.ShopifyOptions> ShopifyOptions
 @{
     ViewData["Title"] = "Keranjang";
+    var shopifyCheckoutEnabled = ShopifyOptions.Value.Enabled;
     var sellerGroups = Model
         .GroupBy(item => new
         {
@@ -96,8 +98,14 @@ else
     </div>
     <form id="checkoutForm" asp-controller="Checkout" asp-action="PlaceOrder" method="post" class="checkout-bar">
         <span><span id="selectedCartCount">0</span> barang dipilih · Total <span id="selectedCartTotal" class="total">@((0m).ToRupiah())</span></span>
-        <button id="checkoutButton" class="btn btn-primary px-4" disabled>Checkout barang dipilih (Demo)</button>
+        <button id="checkoutButton" class="btn btn-primary px-4" disabled>
+            @(shopifyCheckoutEnabled ? "Lanjut ke checkout Shopify" : "Checkout barang dipilih (Demo)")
+        </button>
     </form>
+    @if (shopifyCheckoutEnabled)
+    {
+        <p class="form-text text-end mt-2">Pembayaran dan konfirmasi pesanan dilakukan di Shopify. Status pengiriman belum disinkronkan kembali.</p>
+    }
 }
 
 @section Scripts {

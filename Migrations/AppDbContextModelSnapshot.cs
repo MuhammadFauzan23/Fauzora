@@ -246,6 +246,10 @@ namespace Fauzora.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("CustomerAddressCountry")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("CustomerAddressDeliveryNote")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -275,7 +279,6 @@ namespace Fauzora.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("CustomerId")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime?>("DeliveredAt")
@@ -343,6 +346,22 @@ namespace Fauzora.Migrations
                     b.Property<string>("SellerName")
                         .HasColumnType("text");
 
+                    b.Property<string>("ShopifyBuyerEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("ShopifyBuyerName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ShopifyBuyerPhone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ShopifyOrderId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
@@ -358,6 +377,10 @@ namespace Fauzora.Migrations
 
                     b.HasIndex("SellerId", "CreatedAt");
 
+                    b.HasIndex("ShopifyOrderId", "SellerId")
+                        .IsUnique()
+                        .HasFilter("\"ShopifyOrderId\" IS NOT NULL");
+
                     b.ToTable("orders", (string)null);
                 });
 
@@ -368,6 +391,9 @@ namespace Fauzora.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("DiscountTotal")
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<int>("OrderId")
                         .HasColumnType("integer");
@@ -436,6 +462,18 @@ namespace Fauzora.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("ShopifyHandle")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("ShopifyProductId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ShopifyVariantId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<int>("Stock")
                         .HasColumnType("integer");
 
@@ -444,6 +482,14 @@ namespace Fauzora.Migrations
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("SellerId");
+
+                    b.HasIndex("ShopifyProductId")
+                        .IsUnique()
+                        .HasFilter("\"ShopifyProductId\" IS NOT NULL");
+
+                    b.HasIndex("ShopifyVariantId")
+                        .IsUnique()
+                        .HasFilter("\"ShopifyVariantId\" IS NOT NULL");
 
                     b.ToTable("products", (string)null);
                 });
@@ -561,6 +607,30 @@ namespace Fauzora.Migrations
                         .IsUnique();
 
                     b.ToTable("seller_applications", (string)null);
+                });
+
+            modelBuilder.Entity("Fauzora.Models.ShopifyWebhookReceipt", b =>
+                {
+                    b.Property<string>("WebhookId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ShopifyOrderId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("WebhookId");
+
+                    b.ToTable("shopify_webhook_receipts", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -710,9 +780,7 @@ namespace Fauzora.Migrations
                 {
                     b.HasOne("Fauzora.Models.ApplicationUser", "Customer")
                         .WithMany()
-                        .HasForeignKey("CustomerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("CustomerId");
 
                     b.HasOne("Fauzora.Models.ApplicationUser", "Seller")
                         .WithMany()

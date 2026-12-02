@@ -12,4 +12,6 @@ public class OrderItem
     public int Quantity { get; set; }
     [Column(TypeName = "numeric(18,2)")]
     public decimal UnitPrice { get; set; }
+    [Column(TypeName = "numeric(18,2)")]
+    public decimal DiscountTotal { get; set; }
 }

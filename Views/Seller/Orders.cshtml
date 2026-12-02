@@ -49,11 +49,29 @@ else
                                 </div>
                             </details>
                         </td>
-                        <td data-label="Customer">@(order.Customer?.Email ?? "—")</td>
+                        <td data-label="Customer">
+                            @(order.Customer?.Email ?? order.ShopifyBuyerEmail ?? "Pembeli Shopify")
+                            @if (!string.IsNullOrWhiteSpace(order.ShopifyBuyerPhone))
+                            {
+                                <small class="d-block text-muted">@order.ShopifyBuyerPhone</small>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(order.ShopifyOrderId))
+                            {
+                                <small class="d-block text-muted">Pesanan Shopify</small>
+                            }
+                        </td>
                         <td data-label="Produk">
                             @foreach (var item in order.Items)
                             {
                                 <div class="small">@item.ProductName <span class="text-muted">(@item.Quantity × @item.UnitPrice.ToRupiah())</span></div>
+                                @if (item.DiscountTotal > 0)
+                                {
+                                    <small class="d-block text-muted">Diskon item: -@item.DiscountTotal.ToRupiah()</small>
+                                }
+                            }
+                            @if (!string.IsNullOrWhiteSpace(order.ShopifyOrderId))
+                            {
+                                <small class="d-block text-muted">Subtotal tidak mencakup alokasi ongkir/pajak.</small>
                             }
                         </td>
                         <td data-label="Total">@order.Total.ToRupiah()</td>

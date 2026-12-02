@@ -141,9 +141,12 @@ public class ProductController(ProductService service, CategoryService categorie
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Seller")]
     public async Task<IActionResult> Delete(int id)
     {
-        if (!await service.DeleteAsync(id, User.GetUserId())) return Forbid();
+        var product = await service.GetByIdAsync(id);
+        if (product is null) return NotFound();
+        if (product.SellerId != User.GetUserId()) return Forbid();
 
-        TempData["Success"] = "Produk berhasil dihapus.";
+        var result = await service.DeleteAsync(id, User.GetUserId());
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
         return RedirectToAction(nameof(MyProducts));
     }
 

@@ -31,6 +31,9 @@ public class Product
 
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    [StringLength(100)] public string? ShopifyProductId { get; set; }
+    [StringLength(100)] public string? ShopifyVariantId { get; set; }
+    [StringLength(255)] public string? ShopifyHandle { get; set; }
 
     [Column(TypeName = "numeric(3,2)")]
     public decimal RatingAverage { get; set; }

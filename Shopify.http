@@ -1,0 +1,50 @@
+@baseUrl = http://localhost:5000
+@shopDomain = nama-toko.myshopify.com
+@webhookId = 11111111-2222-3333-4444-555555555555
+@shopifyHmac = REPLACE_WITH_BASE64_HMAC_SHA256_OF_EXACT_BODY
+
+### Receive Shopify orders/paid webhook. The HMAC must be computed from the exact raw body
+### using Shopify:ClientSecret; never save the client secret or a real signature in this file.
+### Shopify itself requires a publicly reachable HTTPS endpoint; this URL is for local testing only.
+POST {{baseUrl}}/webhooks/shopify/orders-paid
+Content-Type: application/json
+X-Shopify-Topic: orders/paid
+X-Shopify-Shop-Domain: {{shopDomain}}
+X-Shopify-Webhook-Id: {{webhookId}}
+X-Shopify-Hmac-Sha256: {{shopifyHmac}}
+
+{
+  "id": 1234567890123,
+  "created_at": "2026-11-25T10:00:00Z",
+  "financial_status": "paid",
+  "currency": "IDR",
+  "email": "buyer@example.test",
+  "phone": "+620000000000",
+  "customer": {
+    "first_name": "Test",
+    "last_name": "Buyer",
+    "email": "buyer@example.test",
+    "phone": "+620000000000"
+  },
+  "shipping_address": {
+    "first_name": "Test",
+    "last_name": "Buyer",
+    "address1": "Jalan Contoh 1",
+    "address2": "",
+    "city": "Jakarta",
+    "province": "DKI Jakarta",
+    "zip": "10000",
+    "country": "Indonesia",
+    "phone": "+620000000000"
+  },
+  "line_items": [
+    {
+      "product_id": 1234567890123,
+      "variant_id": 2345678901234,
+      "name": "Produk Fauzora",
+      "quantity": 1,
+      "price": "10000.00",
+      "discount_allocations": []
+    }
+  ]
+}
